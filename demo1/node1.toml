@@ -1,0 +1,33 @@
+node-name = "us-east-1.a"
+cluster-name = "multi-region"
+force-node-id = 1
+advertised-address = "http://localhost:5122"
+default-num-partitions = 16
+auto-provision = true
+default-replication = "{region: 2, zone: 2}"
+location = "us-east-1.a"
+
+[metadata-client]
+addresses = [
+    "http://localhost:5122",
+    "http://localhost:5123",
+    "http://localhost:5124",
+    "http://localhost:5125",
+    "http://localhost:5126",
+    "http://localhost:5127",
+]
+
+[admin]
+bind-address = "0.0.0.0:9070"
+
+[ingress]
+bind-address = "0.0.0.0:8080"
+
+[worker.snapshots]
+destination = "s3://restate/snapshots"
+snapshot-interval-num-records = 10000
+aws-region = "local"
+aws-endpoint-url = "http://localhost:9000"
+aws-allow-http = true
+aws-access-key-id = "minioadmin"
+aws-secret-access-key = "minioadmin"

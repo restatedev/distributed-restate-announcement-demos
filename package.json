@@ -7,14 +7,17 @@
   "scripts": {
     "build": "tsc --noEmitOnError",
     "app": "node ./dist/app.js",
-    "app-dev": "tsx watch ./src/app.ts",
+    "dev": "tsx watch ./src/app.ts",
     "client": "KEY=0 tsx watch ./src/client.ts",
     "client2": "KEY=1 tsx watch ./src/client.ts",
-    "client3": "KEY=2 tsx watch ./src/client.ts"
+    "client3": "KEY=2 tsx watch ./src/client.ts",
+    "client4": "KEY=3 tsx watch ./src/client.ts",
+    "client5": "KEY=4 tsx watch ./src/client.ts",
+    "client6": "KEY=5 tsx watch ./src/client.ts"
   },
   "dependencies": {
-    "@restatedev/restate-sdk": "^1.4.0",
-    "@restatedev/restate-sdk-clients": "^1.4.0",
+    "@restatedev/restate-sdk": "^1.7.3",
+    "@restatedev/restate-sdk-clients": "^1.7.3",
     "chalk": "^5.0.0"
   },
   "devDependencies": {

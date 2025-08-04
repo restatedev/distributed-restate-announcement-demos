@@ -9,8 +9,11 @@ const counter: Counter = {name: "Counter"}
 
 const RESTATE_NODES = [
     {url: "http://localhost:8080", name: "node1"},
-    {url: "http://localhost:28080", name: "node2"},
-    {url: "http://localhost:38080", name: "node3"},
+    {url: "http://localhost:8081", name: "node2"},
+    {url: "http://localhost:8082", name: "node3"},
+    {url: "http://localhost:8083", name: "node4"},
+    {url: "http://localhost:8084", name: "node5"},
+    {url: "http://localhost:8085", name: "node6"},
 ]
 
 const INIT_NODE = +process.env.KEY!
@@ -20,7 +23,7 @@ const IDEMPOTENCY_KEY_PREFIX = randomUUID().toString();
 async function scheduleCalls() {
     console.info(`Starting calls to counter-${COUNTER_INDEX} and node ${RESTATE_NODES[INIT_NODE].url}`)
     let rs;
-    for (let j = INIT_NODE; j < 3; j++) {
+    for (let j = INIT_NODE; j < 6; j++) {
         try {
             rs = restate.connect({ url: RESTATE_NODES[j].url });
             await rs
@@ -36,7 +39,7 @@ async function scheduleCalls() {
             }
             await setTimeout(100);
         }
-        if (j == 2) {
+        if (j == 5) {
             // loop around
             j = -1;
         }
@@ -46,7 +49,7 @@ async function scheduleCalls() {
     for (let i = 1; i < 1000; i++) {
         let count;
 
-        for (let j = INIT_NODE; j < 3; j++) {
+        for (let j = INIT_NODE; j < 6; j++) {
             try {
                 rs = restate.connect({ url: RESTATE_NODES[j].url });
                 count = await rs
@@ -69,7 +72,7 @@ async function scheduleCalls() {
                 }
                 await setTimeout(100);
             }
-            if (j == 2) {
+            if (j == 5) {
                 // loop around
                 j = -1;
             }

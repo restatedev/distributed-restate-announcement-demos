@@ -1,69 +1,74 @@
-x-environment: &default-env
-  RESTATE_CLUSTER_NAME: "my-cluster"
-  RESTATE_ROLES: '["admin","worker","log-server","metadata-server"]'
+x-environment: &common-env
+  RESTATE_CLUSTER_NAME: "restate-cluster"
+  # For more on logging, see: https://docs.restate.dev/operate/monitoring/logging
   RESTATE_LOG_FILTER: "restate=info"
-  RESTATE_AUTO_PROVISION: "false"
-  RESTATE_BIFROST__DEFAULT_PROVIDER: "replicated"
-  RESTATE_BIFROST__REPLICATED_LOGLET__DEFAULT_LOG_REPLICATION: 2
-  RESTATE_BOOTSTRAP_NUM_PARTITIONS: 6
-  RESTATE_METADATA_SERVER__TYPE: "replicated"
-  RESTATE_METADATA_CLIENT__ADDRESSES: '["http://node1:5122","http://node2:5122","http://node3:5122"]'
+  RESTATE_DEFAULT_REPLICATION: 2  # We require minimum of 2 nodes to accept writes
+  # The addresses where nodes can reach each other over the "internal" Docker Compose network
+  RESTATE_METADATA_CLIENT__ADDRESSES: '["http://restate-1:5122","http://restate-2:5122","http://restate-3:5122"]'
+  # Partition snapshotting, see: https://docs.restate.dev/operate/snapshots
+  RESTATE_WORKER__SNAPSHOTS__DESTINATION: "s3://restate/snapshots"
+  RESTATE_WORKER__SNAPSHOTS__SNAPSHOT_INTERVAL_NUM_RECORDS: "1000"
+  RESTATE_WORKER__SNAPSHOTS__AWS_REGION: "local"
+  RESTATE_WORKER__SNAPSHOTS__AWS_ENDPOINT_URL: "http://minio:9000"
+  RESTATE_WORKER__SNAPSHOTS__AWS_ALLOW_HTTP: true
+  RESTATE_WORKER__SNAPSHOTS__AWS_ACCESS_KEY_ID: "minioadmin"
+  RESTATE_WORKER__SNAPSHOTS__AWS_SECRET_ACCESS_KEY: "minioadmin"
 
-x-variables:
-  common_settings: &common_settings
-    image: docker.io/restatedev/restate:1.2
-    ports:
-      # node port
-      - 5122
-      # admin port
-      - 9070
-      # admin query port
-      - 9071
-      # ingress port
-      - 8080
+x-defaults: &defaults
+  image: docker.restate.dev/restatedev/restate:1.4
+  extra_hosts:
+    - "host.docker.internal:host-gateway"
+  volumes:
+    - restate-data:/restate-data
 
 services:
-  node1:
-    <<: *common_settings
+  restate-1:
+    <<: *defaults
     ports:
-      - "5122:5122"
-      - "9070:9070"
-      - "9071:9071"
-      - "8080:8080"
+      - "8080:8080"  # Ingress
+      - "9070:9070"  # Admin
+      - "5122:5122"  # Node-to-node communication
     environment:
-      <<: *default-env
-      RESTATE_NODE_NAME: node1
+      <<: *common-env
+      RESTATE_NODE_NAME: restate-1
       RESTATE_FORCE_NODE_ID: 1
-      RESTATE_ADVERTISED_ADDRESS: "http://node1:5122"
-      # only node1 is allowed to provision the cluster
-      RESTATE_AUTO_PROVISION: "true"
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
-  node2:
-    <<: *common_settings
+      RESTATE_ADVERTISED_ADDRESS: "http://restate-1:5122"  # Other Restate nodes must be able to reach us using this address
+      RESTATE_AUTO_PROVISION: "true"                       # Only the first node provisions the cluster
+
+  restate-2:
+    <<: *defaults
     ports:
       - "25122:5122"
       - "29070:9070"
-      - "29071:9071"
       - "28080:8080"
     environment:
-      <<: *default-env
-      RESTATE_NODE_NAME: node2
+      <<: *common-env
+      RESTATE_NODE_NAME: restate-2
       RESTATE_FORCE_NODE_ID: 2
-      RESTATE_ADVERTISED_ADDRESS: "http://node2:5122"
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
-  node3:
-    <<: *common_settings
+      RESTATE_ADVERTISED_ADDRESS: "http://restate-2:5122"
+      RESTATE_AUTO_PROVISION: "false"
+
+  restate-3:
+    <<: *defaults
     ports:
       - "35122:5122"
       - "39070:9070"
-      - "39071:9071"
       - "38080:8080"
     environment:
-      <<: *default-env
-      RESTATE_NODE_NAME: node3
+      <<: *common-env
+      RESTATE_NODE_NAME: restate-3
       RESTATE_FORCE_NODE_ID: 3
-      RESTATE_ADVERTISED_ADDRESS: "http://node3:5122"
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
+      RESTATE_ADVERTISED_ADDRESS: "http://restate-3:5122"
+      RESTATE_AUTO_PROVISION: "false"
+
+  minio:
+    image: quay.io/minio/minio
+    entrypoint: "/bin/sh"
+    # Ensure a bucket called "restate" exists on startup:
+    command: "-c 'mkdir -p /data/restate && /usr/bin/minio server --quiet /data'"
+    ports:
+      - "9000:9000"
+
+# We create a volume to persist data across container starts; delete it via `docker volume rm restate-data` if you want to start a fresh cluster
+volumes:
+  restate-data:
